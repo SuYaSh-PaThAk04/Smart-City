@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Smart City AI Command Center</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#f4f9ff;
+color:#0f172a;
+}
+
+/* HEADER */
+
+header{
+background:#2563eb;
+color:white;
+padding:15px;
+text-align:center;
+font-size:26px;
+}
+
+/* NAVIGATION */
+
+nav{
+display:flex;
+justify-content:center;
+background:#e0ecff;
+padding:10px;
+}
+
+nav button{
+margin:5px;
+padding:10px 20px;
+border:none;
+background:#2563eb;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+nav button:hover{
+background:#1e40af;
+}
+
+/* CONTENT */
+
+.section{
+display:none;
+padding:20px;
+text-align:center;
+}
+
+.active{
+display:block;
+}
+
+/* CAMERA */
+
+#cameraFeed{
+width:600px;
+border-radius:10px;
+margin-top:20px;
+box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+
+/* CARDS */
+
+.card{
+background:white;
+padding:15px;
+margin:10px;
+border-radius:8px;
+box-shadow:0 2px 8px rgba(0,0,0,0.1);
+display:inline-block;
+width:250px;
+}
+
+/* ALERT */
+
+.alert{
+background:#fee2e2;
+color:#b91c1c;
+padding:10px;
+margin:5px;
+border-radius:5px;
+}
+
+/* MAP */
+
+iframe{
+border-radius:10px;
+margin-top:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+🚁 Smart City AI Command Center
+</header>
+
+<nav>
+
+<button onclick="showSection('dashboard')">Dashboard</button>
+
+<button onclick="showSection('camera')">Camera</button>
+
+<button onclick="showSection('alerts')">Alerts</button>
+
+<button onclick="showSection('analytics')">Analytics</button>
+
+<button onclick="showSection('map')">City Map</button>
+
+</nav>
+
+<!-- DASHBOARD -->
+
+<div id="dashboard" class="section active">
+
+<h2>City Overview</h2>
+
+<div class="card">
+<h3>Total Cameras</h3>
+<p>1</p>
+</div>
+
+<div class="card">
+<h3>System Status</h3>
+<p>Online</p>
+</div>
+
+<div class="card">
+<h3>Alerts Today</h3>
+<p id="alertCount">0</p>
+</div>
+
+</div>
+
+<!-- CAMERA -->
+
+<div id="camera" class="section">
+
+<h2>Live Camera Monitoring</h2>
+
+<img id="cameraFeed">
+
+<br><br>
+
+<button onclick="startCamera()">Start Camera</button>
+
+<button onclick="stopCamera()">Stop Camera</button>
+
+</div>
+
+<!-- ALERTS -->
+
+<div id="alerts" class="section">
+
+<h2>Real-Time Alerts</h2>
+
+<button onclick="loadEvents()">Refresh Alerts</button>
+
+<div id="alertBox"></div>
+
+</div>
+
+<!-- ANALYTICS -->
+
+<div id="analytics" class="section">
+
+<h2>City Analytics</h2>
+
+<canvas id="chart" width="400" height="200"></canvas>
+
+</div>
+
+<!-- MAP -->
+
+<div id="map" class="section">
+
+<h2>City Monitoring Map</h2>
+
+<iframe
+width="600"
+height="400"
+src="https://maps.google.com/maps?q=smart%20city&t=&z=13&ie=UTF8&iwloc=&output=embed">
+</iframe>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+/* API URL */
+
+const API = "http://127.0.0.1:5000";
+
+
+/* NAVIGATION */
+
+function showSection(id){
+
+let sections = document.getElementsByClassName("section");
+
+for(let i=0;i<sections.length;i++){
+sections[i].classList.remove("active");
+}
+
+document.getElementById(id).classList.add("active");
+
+}
+
+
+/* CAMERA FUNCTIONS */
+
+function startCamera(){
+
+fetch(API + "/camera/start")
+
+.then(res => res.json())
+
+.then(data => {
+
+console.log(data);
+
+document.getElementById("cameraFeed").src =
+API + "/video_feed";
+
+})
+
+.catch(err => console.log(err));
+
+}
+
+function stopCamera(){
+
+fetch(API + "/camera/stop")
+
+.then(res => res.json())
+
+.then(data => {
+
+console.log(data);
+
+document.getElementById("cameraFeed").src = "";
+
+})
+
+.catch(err => console.log(err));
+
+}
+
+
+/* LOAD ALERT EVENTS */
+
+async function loadEvents(){
+
+try{
+
+const res = await fetch(API + "/events");
+
+const data = await res.json();
+
+let output="";
+
+for(let i=0;i<data.length;i++){
+
+output += `<div class="alert">🚨 Alert: ${data[i].type}</div>`;
+
+}
+
+document.getElementById("alertBox").innerHTML = output;
+
+document.getElementById("alertCount").innerText = data.length;
+
+}
+catch(error){
+
+console.log("Error loading alerts");
+
+}
+
+}
+
+
+/* ANALYTICS CHART */
+
+const ctx = document.getElementById('chart').getContext('2d');
+
+new Chart(ctx,{
+type:'bar',
+data:{
+labels:['Persons','Vehicles','Other'],
+datasets:[{
+label:'Detected Objects',
+data:[12,8,5],
+backgroundColor:[
+'#3b82f6',
+'#60a5fa',
+'#93c5fd'
+]
+}]
+}
+});
+
+
+/* AUTO REFRESH ALERTS */
+
+setInterval(loadEvents,5000);
+
+</script>
+
+</body>
+
+</html>
